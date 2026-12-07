@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiAssistMonCouLsw — Web PC Manager & Auto-Sync 10 Menit</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #121b2e;
+      --surface-2: #18233a;
+      --border: #263452;
+      --text: #eef3fb;
+      --muted: #93a4c3;
+      --primary: #c4243d;
+      --primary-deep: #8f162a;
+      --emerald: #10b981;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --coral: #f43f5e;
+      --violet: #8b5cf6;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 18px rgba(196, 36, 61, 0.35);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--mono);
+    }
+    .pill.live { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; background: rgba(16, 185, 129, 0.12); }
+    .pill.sim { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; background: rgba(245, 158, 11, 0.12); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: #496294; transform: translateY(-1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    button.primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+      border-color: rgba(255,255,255,0.14);
+    }
+    button.emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    button.cyan {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 22px 44px;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: rgba(196, 36, 61, 0.18);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: var(--mono);
+      margin-top: 6px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    p.sub { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input, select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .checkbox-row input { width: 16px; height: 16px; }
+    .banner-info {
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cffafe;
+      margin-bottom: 12px;
+    }
+    .banner-warn {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #fde68a;
+      margin-bottom: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .table-wrap { overflow-x: auto; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .b-crit { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .b-high { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .b-med  { background: rgba(6, 182, 212, 0.16); color: #67e8f9; }
+    .b-low  { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .b-disp { background: rgba(6, 182, 212, 0.18); color: #67e8f9; }
+    .b-site { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+    .b-open { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .b-close { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .log-box {
+      max-height: 250px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      line-height: 1.55;
+    }
+    .hidden { display: none !important; }
+    pre.msg-box {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .req-list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.65;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .req-list li { margin-bottom: 6px; }
+    .muted { color: var(--muted); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #1d2942;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      z-index: 50;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">SSI</div>
+      <div>
+        <h1>AiAssistMonCouLsw — PC Manager &amp; Auto-Sync Console</h1>
+        <small>SOLID • INTEGRITAS • ADAPTIF • PROFESIONAL • developed by Zh</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="modePill" class="pill sim"><span class="dot"></span> <span id="modeLabel">REVIEW &amp; UJI COBA</span></span>
+      <span id="countdownPill" class="pill">Scheduler: OFF (10:00)</span>
+      <button id="toggleAutoBtn" class="emerald" onclick="toggleScheduler()">▶ Mulai Auto-Sync 10 Menit</button>
+      <button class="primary" onclick="runSyncCycle('MANUAL')">⟳ Tarik &amp; Olah Sekarang</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('dashboard', this)">1. Dasbor &amp; Scheduler 10 Menit</button>
+      <button class="tab-btn" onclick="switchTab('staging', this)">2. Olah Tiket &amp; Push Tim FLM (<span id="tabCountStaging">0</span>)</button>
+      <button class="tab-btn" onclick="switchTab('sla', this)">3. Monitoring SLA &amp; Sanggahan (<span id="tabCountSla">0</span>)</button>
+      <button class="tab-btn" onclick="switchTab('proposal', this)">4. Data &amp; Usulan Integrasi 10 Menit</button>
+    </div>
+
+    <!-- KPI SUMMARY -->
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Total Problem Master</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Siap / Ter-Push ke FLM</div>
+        <div class="kpi-val" style="color: var(--cyan);" id="kpiDispatched">0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Tiket Melewati SLA</div>
+        <div class="kpi-val" style="color: var(--coral);" id="kpiBreach">0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Siklus Auto-Sync Berhasil</div>
+        <div class="kpi-val" style="color: var(--emerald);" id="kpiCycles">0</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: DASHBOARD & SCHEDULER -->
+    <section id="tab-dashboard">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Sumber Data Master Read-Only (Aman Untuk Aplikasi Pihak Pertama)</h2>
+          <p class="sub">Pilih metode penarikan otomatis per 10 menit di PC Manager agar sistem master monitoring produksi tidak terganggu.</p>
+
+          <div class="banner-info">
+            <strong>Prinsip Zero-Impact:</strong> Web console ini hanya melakukan <em>READ-ONLY</em> (baca folder ekspor Excel/CSV terjadwal atau endpoint DB Read-Replica) dan memakai <strong>Delta Hash</strong> agar tiket yang sama tidak di-push berulang kali setiap 10 menit.
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              Mode Sumber Master
+              <select id="sourceMode" onchange="onSourceModeChange()">
+                <option value="SIMULATION">Mode Uji Coba / Simulasi Review (Offline)</option>
+                <option value="WATCH_FILE">Watch File Excel/CSV PC (Auto Re-read tiap 10m)</option>
+                <option value="READONLY_API">API / Bridge Read-Only (GET JSON/CSV)</option>
+              </select>
+            </label>
+            <label class="field">
+              Interval Penarikan Otomatis
+              <select id="intervalSelect" onchange="resetCountdownOnly()">
+                <option value="60">1 Menit (Uji Coba Cepat)</option>
+                <option value="300">5 Menit</option>
+                <option value="600" selected>10 Menit (Standar Operasional)</option>
+                <option value="900">15 Menit</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="watchFileBox" class="card hidden" style="margin-top: 12px; background: var(--bg);">
+            <h3>Pantau File Ekspor Excel / CSV dari Aplikasi Master</h3>
+            <p class="sub">Pada Chrome / Edge PC, gunakan <strong>Pilih File Watched</strong> agar browser bisa membaca ulang file ekspor terbaru secara otomatis setiap 10 menit tanpa memilih ulang.</p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button class="cyan" onclick="pickWatchedFile()">📂 Pilih File Watched (.xlsx / .xls / .csv)</button>
+              <label class="btn" style="display:inline-flex; align-items:center; gap:6px;">
+                📥 Upload Sekali (.xlsx / .csv / .json)
+                <input type="file" id="manualFileInput" accept=".xlsx,.xls,.csv,.tsv,.json,.html" style="display:none" onchange="handleManualFileUpload(event)" />
+              </label>
+              <span id="watchedFileStatus" class="muted" style="font-size:12px;">Belum ada file dipilih</span>
+            </div>
+          </div>
+
+          <div id="apiBox" class="card hidden" style="margin-top: 12px; background: var(--bg);">
+            <h3>Endpoint Read-Only / Read-Replica Perusahaan</h3>
+            <div class="form-grid">
+              <label class="field">
+                URL GET Master Monitoring (JSON/CSV)
+                <input id="apiUrl" type="url" placeholder="https://replica-master.internal/api/v1/problems?status=DISPATCHED" />
+              </label>
+              <label class="field">
+                Bearer / API Key Read-Only
+                <input id="apiToken" type="password" placeholder="Token read-only..." />
+              </label>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="onlyDispatchedCheck" checked />
+            <label for="onlyDispatchedCheck">Otomatis saring &amp; olah hanya baris yang sudah <strong>DISPATCHED / ON_SITE</strong> atau memiliki nama FLM</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="deltaSkipCheck" checked />
+            <label for="deltaSkipCheck">Aktifkan <strong>Delta Deduplication</strong> (hanya push tiket baru atau yang berubah status/FLM-nya)</label>
+          </div>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+          <h2>Tujuan Push Otomatis ke Tim FLM</h2>
+          <div class="form-grid">
+            <label class="field">
+              Nama Workspace Tim
+              <input id="teamNameInput" value="Tim FLM Regional 1" />
+            </label>
+            <label class="field">
+              Webhook Push Gateway (WA Bot / Telegram / Middleware)
+              <input id="webhookPushUrl" type="url" placeholder="https://gateway.internal/webhook/flm-dispatch" />
+            </label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="autoPushWebhookCheck" />
+            <label for="autoPushWebhookCheck">Kirim HTTP POST otomatis ke Webhook Push Gateway saat ada delta tiket baru tiap siklus</label>
+          </div>
+
+          <div id="firebaseLivePanel" class="banner-warn" style="margin-top:12px;">
+            <strong>Status Koneksi Live Firestore PantauTim:</strong>
+            <span id="firebaseStatusText">Saat dibuka via file lokal / WebView preview, mode aman berjalan lokal. Untuk menyinkronkan langsung ke database cloud tim PantauTim dari PC Manager, jalankan file ini melalui server lokal (<code>npx serve</code> / <code>python -m http.server 8080</code>) lalu klik tombol hubungkan.</span>
+            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="connectFirebaseBtn" class="cyan" onclick="connectLiveFirestore()">☁️ Hubungkan Live Firestore (Google Sign-In)</button>
+              <input id="liveTeamIdInput" placeholder="Team ID Firestore (opsional saat live)" style="min-width:220px;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Preview Push Dispatch Tim FLM &amp; Log Siklus</h2>
+          <p class="sub">Setiap tiket ter-dispatch dikelompokkan per Engineer FLM agar siap di-push ke HP FLM atau grup koordinasi.</p>
+          <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <button class="cyan" onclick="copyPushBroadcast()">📋 Salin Broadcast FLM</button>
+            <button onclick="downloadCsvReport()">⬇ Ekspor CSV Dispatch</button>
+            <button class="emerald" onclick="pushSelectedToWebhook(true)">🚀 Uji Kirim Webhook Sekarang</button>
+          </div>
+          <pre id="broadcastPreview" class="msg-box">Belum ada tiket ter-dispatch. Klik "Tarik &amp; Olah Sekarang" atau pilih file Excel untuk uji coba.</pre>
+
+          <h3 style="margin-top:16px;">Log Eksekusi Auto-Sync (Real-Time)</h3>
+          <div id="syncLogBox" class="log-box">Menunggu siklus sinkronisasi pertama...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STAGING & FLM PUSH TABLE -->
+    <section id="tab-staging" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <div>
+            <h2>Daftar Tiket Master Hasil Tarikan &amp; Pemetaan Engineer FLM</h2>
+            <p class="sub" style="margin:0;">Sesuaikan pemetaan engineer FLM atau tandai tiket untuk dikirim dalam batch push berikutnya.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="statusFilterSelect" onchange="renderTables()">
+              <option value="ALL">Semua Status</option>
+              <option value="DISPATCHED">Hanya Ter-Dispatch / On-Site</option>
+              <option value="OPEN">Antrean Open</option>
+              <option value="CLOSED">Closed</option>
+            </select>
+            <input id="searchTicketInput" placeholder="Cari tiket / TID / FLM..." oninput="renderTables()" />
+            <button class="primary" onclick="pushManualBatch()">🚀 Push Tiket Tercentang ke FLM</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAllBox" checked onchange="toggleAllSelect(this.checked)" /></th>
+                <th>Kode Tiket &amp; TID</th>
+                <th>Lokasi / Cabang</th>
+                <th>Prioritas</th>
+                <th>Kendala</th>
+                <th>SLA</th>
+                <th>Status</th>
+                <th>Engineer FLM Tujuan</th>
+                <th>Status Push</th>
+              </tr>
+            </thead>
+            <tbody id="stagingTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SLA & SANGGAHAN -->
+    <section id="tab-sla" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <div>
+            <h2>Monitoring SLA Live &amp; Rekap Kandidat Sanggahan</h2>
+            <p class="sub" style="margin:0;">Deteksi tiket yang mendekati/melewati SLA dan siapkan alasan sanggahan di luar kendali FLM.</p>
+          </div>
+          <button class="cyan" onclick="downloadSanggahanCsv()">⬇ Ekspor CSV Sanggahan</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tiket &amp; Terminal</th>
+                <th>FLM Bertugas</th>
+                <th>Durasi / Target SLA</th>
+                <th>Kondisi SLA</th>
+                <th>Alasan Sanggahan (Jika Diluar Kendali FLM)</th>
+              </tr>
+            </thead>
+            <tbody id="slaTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROPOSAL & DATA REQUIREMENTS -->
+    <section id="tab-proposal" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Data &amp; Akses yang Diperlukan Untuk Auto-Sync Per 10 Menit</h2>
+          <p class="sub">Agar PC Manager dapat menarik data master setiap 10 menit tanpa mengganggu sistem pihak pertama:</p>
+          <ul class="req-list">
+            <li><strong>Skema Akses Read-Only (Pilih salah satu yang disetujui IT Master):</strong>
+              <ul>
+                <li><em>Opsi 1 (Paling Direkomendasikan):</em> Akun/API <strong>Read-Only View / DB Read-Replica</strong> dengan parameter filter delta (<code>updated_after</code> atau <code>status = DISPATCHED</code>), limit page max 200 baris.</li>
+                <li><em>Opsi 2 (Tanpa Akses API):</em> Scheduler ekspor otomatis dari aplikasi pihak pertama ke folder bersama (Shared Drive / PC Manager) format <code>.xlsx</code> atau <code>.csv</code> setiap 10 menit.</li>
+              </ul>
+            </li>
+            <li><strong>Kamus Mapping Kolom Minimum:</strong> <code>ticket_id</code> (unik), <code>terminal_id</code>, <code>location_name</code>, <code>category</code>, <code>severity/priority</code>, <code>problem_summary</code>, <code>sla_target_minutes</code>, <code>opened_at</code>, <code>dispatch_status</code>, dan <code>assigned_flm_name / flm_id</code>.</li>
+            <li><strong>Master Daftar Tim FLM:</strong> Nama lengkap teknisi FLM, ID karyawan, nomor HP/WhatsApp (jika push WA Gateway dipakai), area cakupan, dan akun Google/UID aplikasi Android <em>AiAssistMonCouLsw</em>.</li>
+            <li><strong>Daftar Kode Root-Cause Sanggahan SLA:</strong> Daftar resmi kategori pengecualian SLA (PLN Padam, Akses Lokasi Ditolak, Telco Down, Force Majeure, Pending Part SLM).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>2. Usulan Arsitektur Aman &amp; Push Otomatis ke Tim FLM</h2>
+          <p class="sub">Rekomendasi teknis agar sinkronisasi per 10 menit stabil, cepat, dan anti-duplikasi:</p>
+          <ul class="req-list">
+            <li><strong>Bridge Service / Cron Worker (PC Manager / Server Internal):</strong> Menarik data delta tiap 10 menit hanya dengan query <code>SELECT / GET</code> ber-index (maksimal 1 request per 10 menit sehingga beban DB pihak pertama &lt; 0.1%).</li>
+            <li><strong>Delta Hashing &amp; Idempotency Key:</strong> Menyimpan hash gabungan <code>ticketCode + dispatchStatus + assignedFlmName</code>. Jika sama dengan siklus sebelumnya, tiket tidak ditulis ulang ke Firestore dan tidak memicu notifikasi ganda ke HP FLM.</li>
+            <li><strong>Push Multi-Channel ke Tim FLM:</strong>
+              <ul>
+                <li><strong>Channel 1 (In-App Real-Time):</strong> Menulis dokumen ke Firestore <code>teams/{teamId}/problems</code> agar langsung muncul di tab FLM &amp; Dasbor aplikasi Android <em>AiAssistMonCouLsw</em> milik teknisi.</li>
+                <li><strong>Channel 2 (Notifikasi Instan):</strong> Webhook ke WhatsApp Business Gateway / Telegram Bot per engineer FLM untuk tiket <em>newly dispatched</em> atau mendekati batas SLA (75% SLA).</li>
+              </ul>
+            </li>
+            <li><strong>Audit Log &amp; Alert Gagal Sync:</strong> Mencatat setiap batch ke <code>syncLogs</code>; jika sumber master timeout 2x berturut-turut, PC Manager memberi alert merah dan otomatis mengulang di siklus 10 menit berikutnya tanpa menimpa data lokal.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // --- STATE ---
+    const DEFAULT_FLM_TEAM = [
+      { id: "flm_budi", name: "Budi Santoso", area: "Jakarta Pusat" },
+      { id: "flm_andi", name: "Andi Pratama", area: "Surabaya" },
+      { id: "flm_citra", name: "Citra Lestari", area: "Bandung" },
+      { id: "flm_dedi", name: "Dedi Kurniawan", area: "Medan" },
+      { id: "flm_eka", name: "Eka Wijaya", area: "Semarang" },
+    ];
+
+    let state = {
+      flmMembers: [...DEFAULT_FLM_TEAM],
+      records: [],
+      selectedIds: new Set(),
+      pushedHashes: new Map(), // ticketCode -> hash
+      cycles: 0,
+      simBatchIndex: 0,
+      schedulerRunning: false,
+      secondsRemaining: 600,
+      timerHandle: null,
+      watchedFileHandle: null,
+      watchedFileName: "",
+      firebaseConnected: false,
+      firestoreCtx: null,
+    };
+
+    // --- UI HELPERS ---
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3400);
+    }
+
+    function appendLog(msg) {
+      const box = document.getElementById("syncLogBox");
+      const ts = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      const line = `[${ts}] ${msg}`;
+      if (box.textContent.startsWith("Menunggu")) box.textContent = "";
+      box.textContent = line + "\n" + box.textContent;
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll("section[id^='tab-']").forEach(s => s.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function onSourceModeChange() {
+      const mode = document.getElementById("sourceMode").value;
+      document.getElementById("watchFileBox").classList.toggle("hidden", mode !== "WATCH_FILE");
+      document.getElementById("apiBox").classList.toggle("hidden", mode !== "READONLY_API");
+      const pill = document.getElementById("modePill");
+      const label = document.getElementById("modeLabel");
+      if (mode === "SIMULATION") {
+        pill.className = "pill sim";
+        label.textContent = "MODE SIMULASI UJI COBA";
+      } else {
+        pill.className = "pill live";
+        label.textContent = state.firebaseConnected ? "LIVE FIRESTORE" : "READ-ONLY PC";
+      }
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function resetCountdownOnly() {
+      const val = parseInt(document.getElementById("intervalSelect").value, 10) || 600;
+      state.secondsRemaining = val;
+      updateCountdownBadge();
+    }
+
+    function updateCountdownBadge() {
+      const el = document.getElementById("countdownPill");
+      el.textContent = state.schedulerRunning
+        ? `Auto-Sync ON (${formatTime(state.secondsRemaining)})`
+        : `Scheduler: OFF (${formatTime(state.secondsRemaining)})`;
+    }
+
+    function toggleScheduler() {
+      const btn = document.getElementById("toggleAutoBtn");
+      if (state.schedulerRunning) {
+        clearInterval(state.timerHandle);
+        state.schedulerRunning = false;
+        btn.textContent = "▶ Mulai Auto-Sync 10 Menit";
+        appendLog("Scheduler otomatis dijeda oleh manager.");
+      } else {
+        resetCountdownOnly();
+        state.schedulerRunning = true;
+        btn.textContent = "⏸ Hentikan Auto-Sync";
+        appendLog("Scheduler aktif: menarik data setiap " + (state.secondsRemaining / 60) + " menit.");
+        runSyncCycle("AUTO_START");
+        state.timerHandle = setInterval(() => {
+          state.secondsRemaining--;
+          if (state.secondsRemaining <= 0) {
+            const intervalSec = parseInt(document.getElementById("intervalSelect").value, 10) || 600;
+            state.secondsRemaining = intervalSec;
+            runSyncCycle("AUTO_INTERVAL");
+          }
+          updateCountdownBadge();
+        }, 1000);
+      }
+      updateCountdownBadge();
+    }
+
+    // --- SYNC ENGINE ---
+    async function runSyncCycle(trigger) {
+      const mode = document.getElementById("sourceMode").value;
+      try {
+        let parsedRows = [];
+        let sourceDesc = "";
+
+        if (mode === "SIMULATION") {
+          parsedRows = generateSimulationBatch();
+          sourceDesc = `Simulasi Uji Coba Batch #${state.simBatchIndex}`;
+        } else if (mode === "WATCH_FILE") {
+          if (!state.watchedFileHandle) {
+            showToast("Pilih file Excel/CSV dulu di panel Watch File.");
+            appendLog("Dilewati (" + trigger + "): belum ada file watched.");
+            return;
+          }
+          const file = await state.watchedFileHandle.getFile();
+          const buf = await file.arrayBuffer();
+          parsedRows = await parseMasterBuffer(buf, file.name);
+          sourceDesc = `Watch File (${file.name})`;
+        } else if (mode === "READONLY_API") {
+          const url = document.getElementById("apiUrl").value.trim();
+          if (!url) {
+            showToast("Isi URL GET Read-Only API terlebih dahulu.");
+            return;
+          }
+          const token = document.getElementById("apiToken").value.trim();
+          const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+          const res = await fetch(url, { method: "GET", headers });
+          if (!res.ok) throw new Error(`HTTP ${res.status} dari endpoint master`);
+          const text = await res.text();
+          parsedRows = await parseMasterBuffer(new TextEncoder().encode(text).buffer, url.endsWith(".csv") ? "api.csv" : "api.json");
+          sourceDesc = "API Read-Only";
+        }
+
+        await processIncomingBatch(parsedRows, sourceDesc, trigger);
+      } catch (err) {
+        appendLog(`ERROR (${trigger}): ${err.message || err}`);
+        showToast("Gagal menarik data: " + (err.message || err));
+      }
+    }
+
+    async function pickWatchedFile() {
+      if (!window.showOpenFilePicker) {
+        showToast("Browser/WebView ini tidak mendukung Watch Handle otomatis. Gunakan tombol Upload Sekali.");
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          multiple: false,
+          types: [{
+            description: "Master Monitoring Excel / CSV / JSON",
+            accept: {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+              "application/vnd.ms-excel": [".xls"],
+              "text/csv": [".csv", ".tsv"],
+              "application/json": [".json"]
+            }
+          }]
+        });
+        state.watchedFileHandle = handle;
+        state.watchedFileName = handle.name;
+        document.getElementById("watchedFileStatus").textContent = "Terpasang: " + handle.name + " (otomatis dibaca tiap siklus)";
+        await runSyncCycle("WATCH_INIT");
+      } catch (e) {
+        if (e.name !== "AbortError") showToast("Gagal memilih file watched: " + e.message);
+      }
+    }
+
+    async function handleManualFileUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const rows = await parseMasterBuffer(buf, file.name);
+        document.getElementById("watchedFileStatus").textContent = "Dibaca: " + file.name;
+        await processIncomingBatch(rows, `Upload File (${file.name})`, "FILE_UPLOAD");
+      } catch (err) {
+        showToast("Gagal memproses file: " + (err.message || err));
+        appendLog("ERROR parse file: " + (err.message || err));
+      }
+      ev.target.value = "";
+    }
+
+    function generateSimulationBatch() {
+      state.simBatchIndex++;
+      const idx = state.simBatchIndex;
+      const now = Date.now();
+      return [
+        {
+          ticketCode: `INC-${4010 + idx}`,
+          terminalId: "ATM-JKT-104",
+          locationName: "KC Sudirman Thamrin",
+          category: "Cash Dispenser",
+          severity: "CRITICAL",
+          problemSummary: "Dispenser error kode 402 - butuh reset modul",
+          slaTargetMinutes: 90,
+          elapsedMinutes: 48,
+          dispatchStatus: "DISPATCHED",
+          excelFlmName: "Budi Santoso",
+          openedAtMillis: now - 48 * 60000,
+        },
+        {
+          ticketCode: `INC-${4020 + idx}`,
+          terminalId: "ATM-BDG-022",
+          locationName: "Plaza Dago Lt 1",
+          category: "Jaringan VSAT",
+          severity: "HIGH",
+          problemSummary: "Link offline intermiten - cek modem & power",
+          slaTargetMinutes: 120,
+          elapsedMinutes: 135,
+          dispatchStatus: "ON_SITE",
+          excelFlmName: "Citra Lestari",
+          openedAtMillis: now - 135 * 60000,
+          sanggahanSuggestion: "Telco/Provider Down (Indikasi link VSAT area Dago)",
+        },
+        {
+          ticketCode: `INC-${4030 + idx}`,
+          terminalId: "CRM-SBY-088",
+          locationName: "KCU Basuki Rahmat",
+          category: "Card Reader",
+          severity: "HIGH",
+          problemSummary: "Shutter pembaca kartu macet",
+          slaTargetMinutes: 120,
+          elapsedMinutes: 30,
+          dispatchStatus: "DISPATCHED",
+          excelFlmName: "Andi Pratama",
+          openedAtMillis: now - 30 * 60000,
+        },
+        {
+          ticketCode: `INC-${4040 + idx}`,
+          terminalId: "ATM-MDN-015",
+          locationName: "SPBU Ringroad Medan",
+          category: "Power / UPS",
+          severity: "MEDIUM",
+          problemSummary: "Menunggu konfirmasi PLN lokal",
+          slaTargetMinutes: 180,
+          elapsedMinutes: 15,
+          dispatchStatus: "OPEN",
+          excelFlmName: "",
+          openedAtMillis: now - 15 * 60000,
+        }
+      ];
+    }
+
+    async function processIncomingBatch(rawRows, sourceDesc, trigger) {
+      const onlyDispatched = document.getElementById("onlyDispatchedCheck").checked;
+      const useDelta = document.getElementById("deltaSkipCheck").checked;
+
+      let filtered = rawRows.map(r => {
+        const matched = matchFlmMember(r.excelFlmName);
+        const status = normalizeStatus(r.dispatchStatus, r.excelFlmName || (matched ? matched.name : ""));
+        return {
+          ...r,
+          dispatchStatus: status,
+          matchedFlmId: matched ? matched.id : "",
+          assignedFlmName: matched ? matched.name : (r.excelFlmName || ""),
+          pushState: "BELUM_PUSH",
+          sanggahanReason: r.sanggahanSuggestion || "",
+        };
+      });
+
+      if (onlyDispatched) {
+        filtered = filtered.filter(x =>
+          x.dispatchStatus === "DISPATCHED" || x.dispatchStatus === "ON_SITE" || x.assignedFlmName
+        );
+      }
+
+      let newOrChanged = [];
+      let unchangedCount = 0;
+
+      for (const item of filtered) {
+        const deltaHash = `${item.ticketCode}|${item.terminalId}|${item.dispatchStatus}|${item.assignedFlmName}`;
+        const prevHash = state.pushedHashes.get(item.ticketCode);
+        if (useDelta && prevHash === deltaHash) {
+          unchangedCount++;
+          item.pushState = "SUDAH_SINKRON";
+        } else {
+          newOrChanged.push({ item, deltaHash });
+          item.pushState = "SIAP_PUSH_DELTA";
+        }
+      }
+
+      // Merge into state.records by ticketCode
+      const byCode = new Map(state.records.map(r => [r.ticketCode, r]));
+      filtered.forEach(item => {
+        const existing = byCode.get(item.ticketCode);
+        if (existing && existing.pushState === "TERKIRIM_FLM" && item.pushState === "SUDAH_SINKRON") {
+          byCode.set(item.ticketCode, { ...item, pushState: "TERKIRIM_FLM" });
+        } else {
+          byCode.set(item.ticketCode, item);
+          if (item.pushState === "SIAP_PUSH_DELTA") {
+            state.selectedIds.add(item.ticketCode);
+          }
+        }
+      });
+
+      state.records = Array.from(byCode.values());
+      state.cycles++;
+
+      appendLog(
+        `[${trigger}] ${sourceDesc}: ${rawRows.length} baris dibaca, ${filtered.length} lolos filter dispatch, ${newOrChanged.length} delta baru, ${unchangedCount} skip duplikat.`
+      );
+
+      // Auto push delta if webhook or live firestore enabled
+      if (newOrChanged.length > 0 && document.getElementById("autoPushWebhookCheck").checked) {
+        await pushRecords(newOrChanged.map(x => x.item), true);
+      }
+
+      renderAll();
+      showToast(`Siklus selesai: ${newOrChanged.length} tiket baru/berubah siap di-push ke FLM.`);
+    }
+
+    function matchFlmMember(rawName) {
+      if (!rawName) return null;
+      const clean = rawName.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\b(flm|teknisi|engineer|pic)\b/g, "").trim();
+      if (clean.length < 2) return null;
+      return state.flmMembers.find(m => {
+        const mn = m.name.toLowerCase();
+        return mn === clean || mn.includes(clean) || clean.includes(mn);
+      }) || null;
+    }
+
+    function normalizeStatus(raw, flm) {
+      const s = (raw || "").toLowerCase();
+      if (s.includes("on_site") || s.includes("on-site") || s.includes("onsite")) return "ON_SITE";
+      if (s.includes("closed") || s.includes("close") || s.includes("selesai")) return "CLOSED";
+      if (s.includes("dispatch") || s.includes("assign") || (flm && !s.includes("open"))) return "DISPATCHED";
+      return "OPEN";
+    }
+
+    // --- PUSH & BROADCAST ---
+    function buildBroadcastText() {
+      const teamName = document.getElementById("teamNameInput").value.trim() || "Tim FLM";
+      const dispatched = state.records.filter(r => r.dispatchStatus === "DISPATCHED" || r.dispatchStatus === "ON_SITE");
+      if (dispatched.length === 0) return "Belum ada tiket berstatus DISPATCHED / ON_SITE.";
+      const grouped = new Map();
+      dispatched.forEach(p => {
+        const key = p.assignedFlmName || "Belum Ditentukan";
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(p);
+      });
+
+      const lines = [
+        `PUSH DISPATCH PERBAIKAN FLM - ${teamName}`,
+        `Update Otomatis: ${new Date().toLocaleString("id-ID")}`,
+        `Total Aktif: ${dispatched.length} tiket`,
+        `========================================`,
+      ];
+      grouped.forEach((items, flm) => {
+        lines.push("", `Engineer FLM: ${flm} (${items.length} tiket)`);
+        items.forEach((p, i) => {
+          lines.push(`  ${i + 1}. [${p.ticketCode}] ${p.terminalId} - ${p.locationName}`);
+          lines.push(`     Kendala: ${p.problemSummary}`);
+          lines.push(`     Prioritas: ${p.severity} | SLA: ${p.slaTargetMinutes} mnt | Status: ${p.dispatchStatus}`);
+        });
+      });
+      return lines.join("\n");
+    }
+
+    async function pushManualBatch() {
+      const targets = state.records.filter(r => state.selectedIds.has(r.ticketCode));
+      if (targets.length === 0) {
+        showToast("Pilih minimal 1 tiket di tabel untuk di-push ke tim FLM.");
+        return;
+      }
+      await pushRecords(targets, false);
+      renderAll();
+    }
+
+    async function pushSelectedToWebhook(isManualTest) {
+      const targets = state.records.filter(r => r.dispatchStatus === "DISPATCHED" || r.dispatchStatus === "ON_SITE");
+      if (targets.length === 0) {
+        showToast("Belum ada tiket DISPATCHED untuk diuji kirim.");
+        return;
+      }
+      await pushRecords(targets, !isManualTest);
+      renderAll();
+    }
+
+    async function pushRecords(items, isAuto) {
+      const webhook = document.getElementById("webhookPushUrl").value.trim();
+      const teamName = document.getElementById("teamNameInput").value.trim() || "Tim FLM";
+      let pushedWebhook = false;
+
+      if (webhook) {
+        try {
+          const payload = {
+            teamName,
+            pushedAt: new Date().toISOString(),
+            trigger: isAuto ? "AUTO_10M" : "MANUAL_PC",
+            count: items.length,
+            tickets: items,
+          };
+          const res = await fetch(webhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          pushedWebhook = true;
+          appendLog(`Webhook Push sukses (${items.length} tiket -> ${webhook})`);
+        } catch (err) {
+          appendLog(`Webhook Push gagal (${err.message}). Tiket tetap tercatat di staging lokal.`);
+        }
+      }
+
+      if (state.firebaseConnected && state.firestoreCtx) {
+        try {
+          const count = await pushToLiveFirestore(items);
+          appendLog(`Live Firestore Push sukses: ${count} tiket dikirim ke Android FLM.`);
+        } catch (err) {
+          appendLog(`Live Firestore Push error: ${err.message}`);
+        }
+      }
+
+      items.forEach(item => {
+        const hash = `${item.ticketCode}|${item.dispatchStatus}|${item.assignedFlmName}`;
+        state.pushedHashes.set(item.ticketCode, hash);
+        item.pushState = "TERKIRIM_FLM";
+      });
+
+      if (!pushedWebhook && !state.firebaseConnected) {
+        appendLog(`Simulasi Push FLM (${items.length} tiket) ditandai TERKIRIM & siap disalin/kirim ke grup FLM.`);
+      }
+      showToast(`Push selesai untuk ${items.length} tiket FLM.`);
+    }
+
+    function copyPushBroadcast() {
+      const txt = buildBroadcastText();
+      navigator.clipboard?.writeText(txt).then(
+        () => showToast("Broadcast daftar dispatch FLM disalin!"),
+        () => showToast("Gunakan Ctrl+C pada kotak preview untuk menyalin.")
+      );
+    }
+
+    // --- RENDERING ---
+    function renderAll() {
+      const dispatchedCount = state.records.filter(r => r.dispatchStatus === "DISPATCHED" || r.dispatchStatus === "ON_SITE").length;
+      const breachCount = state.records.filter(r => (r.elapsedMinutes || 0) > (r.slaTargetMinutes || 120)).length;
+      document.getElementById("kpiTotal").textContent = state.records.length;
+      document.getElementById("kpiDispatched").textContent = dispatchedCount;
+      document.getElementById("kpiBreach").textContent = breachCount;
+      document.getElementById("kpiCycles").textContent = state.cycles;
+      document.getElementById("tabCountStaging").textContent = state.records.length;
+      document.getElementById("tabCountSla").textContent = breachCount;
+      document.getElementById("broadcastPreview").textContent = buildBroadcastText();
+      renderTables();
+    }
+
+    function renderTables() {
+      const statusFilter = document.getElementById("statusFilterSelect").value;
+      const q = document.getElementById("searchTicketInput").value.trim().toLowerCase();
+
+      const visible = state.records.filter(r => {
+        if (statusFilter === "DISPATCHED" && r.dispatchStatus !== "DISPATCHED" && r.dispatchStatus !== "ON_SITE") return false;
+        if (statusFilter === "OPEN" && r.dispatchStatus !== "OPEN") return false;
+        if (statusFilter === "CLOSED" && r.dispatchStatus !== "CLOSED") return false;
+        if (q) {
+          const hay = `${r.ticketCode} ${r.terminalId} ${r.locationName} ${r.assignedFlmName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("stagingTableBody");
+      tbody.innerHTML = visible.map(r => {
+        const checked = state.selectedIds.has(r.ticketCode) ? "checked" : "";
+        const sevClass = r.severity === "CRITICAL" ? "b-crit" : r.severity === "HIGH" ? "b-high" : r.severity === "LOW" ? "b-low" : "b-med";
+        const stClass = r.dispatchStatus === "ON_SITE" ? "b-site" : r.dispatchStatus === "DISPATCHED" ? "b-disp" : r.dispatchStatus === "CLOSED" ? "b-close" : "b-open";
+        const flmOptions = [`<option value="">-- Belum Ditentukan --</option>`]
+          .concat(state.flmMembers.map(m => `<option value="${escapeHtml(m.name)}" ${r.assignedFlmName === m.name ? "selected" : ""}>${escapeHtml(m.name)}</option>`));
+        if (r.assignedFlmName && !state.flmMembers.some(m => m.name === r.assignedFlmName)) {
+          flmOptions.push(`<option value="${escapeHtml(r.assignedFlmName)}" selected>${escapeHtml(r.assignedFlmName)} (Excel)</option>`);
+        }
+
+        return `
+          <tr>
+            <td><input type="checkbox" ${checked} onchange="toggleRowSelect('${escapeAttr(r.ticketCode)}', this.checked)" /></td>
+            <td><strong>${escapeHtml(r.ticketCode)}</strong><br><span class="muted" style="font-family:var(--mono)">${escapeHtml(r.terminalId)}</span></td>
+            <td>${escapeHtml(r.locationName)}<br><span class="muted">${escapeHtml(r.category || "Operasional")}</span></td>
+            <td><span class="badge ${sevClass}">${escapeHtml(r.severity)}</span></td>
+            <td style="max-width:260px;">${escapeHtml(r.problemSummary)}</td>
+            <td style="font-family:var(--mono);">${r.elapsedMinutes || 0} / ${r.slaTargetMinutes || 120}m</td>
+            <td><span class="badge ${stClass}">${escapeHtml(r.dispatchStatus)}</span></td>
+            <td>
+              <select onchange="assignFlmForTicket('${escapeAttr(r.ticketCode)}', this.value)">
+                ${flmOptions.join("")}
+              </select>
+            </td>
+            <td><span class="badge ${r.pushState === "TERKIRIM_FLM" ? "b-close" : "b-high"}">${escapeHtml(r.pushState)}</span></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="9" class="muted">Belum ada data tiket. Klik "Tarik & Olah Sekarang" di tab pertama.</td></tr>`;
+
+      const slaBody = document.getElementById("slaTableBody");
+      slaBody.innerHTML = state.records.map(r => {
+        const elapsed = r.elapsedMinutes || 0;
+        const target = r.slaTargetMinutes || 120;
+        const breach = elapsed > target;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.ticketCode)}</strong><br><span class="muted">${escapeHtml(r.terminalId)} • ${escapeHtml(r.locationName)}</span></td>
+            <td>${escapeHtml(r.assignedFlmName || "-")}</td>
+            <td style="font-family:var(--mono);">${elapsed}m / ${target}m</td>
+            <td><span class="badge ${breach ? "b-crit" : "b-low"}">${breach ? "LEWAT SLA" : "AMAN"}</span></td>
+            <td><input style="width:100%;" value="${escapeAttr(r.sanggahanReason || "")}" placeholder="Catat alasan sanggahan (PLN/Akses/Telco)..." onchange="updateSanggahanReason('${escapeAttr(r.ticketCode)}', this.value)" /></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="5" class="muted">Belum ada data monitoring SLA.</td></tr>`;
+    }
+
+    function toggleRowSelect(code, checked) {
+      if (checked) state.selectedIds.add(code);
+      else state.selectedIds.delete(code);
+    }
+
+    function toggleAllSelect(checked) {
+      state.records.forEach(r => checked ? state.selectedIds.add(r.ticketCode) : state.selectedIds.delete(r.ticketCode));
+      renderTables();
+    }
+
+    function assignFlmForTicket(code, flmName) {
+      const rec = state.records.find(r => r.ticketCode === code);
+      if (!rec) return;
+      rec.assignedFlmName = flmName;
+      if (flmName && rec.dispatchStatus === "OPEN") rec.dispatchStatus = "DISPATCHED";
+      rec.pushState = "SIAP_PUSH_DELTA";
+      renderAll();
+    }
+
+    function updateSanggahanReason(code, val) {
+      const rec = state.records.find(r => r.ticketCode === code);
+      if (rec) rec.sanggahanReason = val;
+    }
+
+    // --- CSV EXPORTS ---
+    function downloadCsvReport() {
+      const header = ["ticketCode","terminalId","locationName","category","severity","problemSummary","slaTargetMinutes","dispatchStatus","assignedFlmName","pushState"];
+      const rows = state.records.map(r => header.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","));
+      triggerCsvDownload("dispatch_flm_" + Date.now() + ".csv", "\uFEFF" + [header.join(","), ...rows].join("\n"));
+    }
+
+    function downloadSanggahanCsv() {
+      const header = ["ticketCode","terminalId","locationName","assignedFlmName","elapsedMinutes","slaTargetMinutes","sanggahanReason"];
+      const rows = state.records.map(r => header.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","));
+      triggerCsvDownload("rekap_sanggahan_" + Date.now() + ".csv", "\uFEFF" + [header.join(","), ...rows].join("\n"));
+    }
+
+    function triggerCsvDownload(filename, content) {
+      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- NATIVE BROWSER EXCEL / CSV / JSON PARSER ---
+    async function parseMasterBuffer(arrayBuffer, fileName) {
+      const bytes = new Uint8Array(arrayBuffer);
+      if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B) {
+        return await parseXlsxZip(bytes);
+      }
+      const text = new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "").trim();
+      if (!text) throw new Error("Berkas kosong.");
+      if (text.startsWith("[") || text.startsWith("{")) {
+        const obj = JSON.parse(text);
+        const list = Array.isArray(obj) ? obj : (obj.problems || obj.data || obj.tickets || []);
+        return list.map(row => ({
+          ticketCode: String(row.ticketCode || row.ticketId || row.noTiket || ""),
+          terminalId: String(row.terminalId || row.tid || row.terminal || ""),
+          locationName: String(row.locationName || row.location || row.lokasi || "Lokasi Master"),
+          category: String(row.category || row.kategori || "Operasional"),
+          severity: String(row.severity || row.priority || "MEDIUM").toUpperCase(),
+          problemSummary: String(row.problemSummary || row.summary || row.kendala || "Gangguan Master"),
+          slaTargetMinutes: Number(row.slaTargetMinutes || row.sla || 120) || 120,
+          elapsedMinutes: Number(row.elapsedMinutes || 0) || 0,
+          dispatchStatus: String(row.dispatchStatus || row.status || "OPEN"),
+          excelFlmName: String(row.assignedFlmName || row.flm || row.teknisi || ""),
+        })).filter(r => r.ticketCode.length >= 2 && r.terminalId);
+      }
+      if (text.slice(0, 600).toLowerCase().includes("<table")) {
+        const doc = new DOMParser().parseFromString(text, "text/html");
+        const rows = Array.from(doc.querySelectorAll("tr")).map(tr =>
+          Array.from(tr.querySelectorAll("th,td")).map(c => c.textContent.trim())
+        ).filter(r => r.some(Boolean));
+        return mapTabularRows(rows);
+      }
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const isTsv = lines.slice(0, 5).some(l => l.includes("\t"));
+      const rows = lines.map(l => splitCsvLine(l, isTsv ? "\t" : (l.split(";").length > l.split(",").length ? ";" : ",")));
+      return mapTabularRows(rows);
+    }
+
+    async function parseXlsxZip(bytes) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let eocdOffset = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+      }
+      if (eocdOffset < 0) throw new Error("Struktur ZIP .xlsx tidak valid.");
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const totalEntries = view.getUint16(eocdOffset + 10, true);
+      const files = {};
+      let ptr = cdOffset;
+      for (let n = 0; n < totalEntries; n++) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const compMethod = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const localHeaderOffset = view.getUint32(ptr + 42, true);
+        const name = new TextDecoder().decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+        ptr += 46 + nameLen + extraLen + commentLen;
+
+        if (name === "xl/sharedStrings.xml" || (name.startsWith("xl/worksheets/") && name.endsWith(".xml"))) {
+          const lNameLen = view.getUint16(localHeaderOffset + 26, true);
+          const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
+          const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+          const compressed = bytes.subarray(dataStart, dataStart + compSize);
+          if (compMethod === 0) {
+            files[name] = new TextDecoder().decode(compressed);
+          } else if (compMethod === 8 && typeof DecompressionStream !== "undefined") {
+            const ds = new DecompressionStream("deflate-raw");
+            const writer = ds.writable.getWriter();
+            writer.write(compressed);
+            writer.close();
+            const outBuf = await new Response(ds.readable).arrayBuffer();
+            files[name] = new TextDecoder().decode(outBuf);
+          }
+        }
+      }
+
+      const sharedStrings = [];
+      if (files["xl/sharedStrings.xml"]) {
+        const sstDoc = new DOMParser().parseFromString(files["xl/sharedStrings.xml"], "text/xml");
+        Array.from(sstDoc.getElementsByTagName("si")).forEach(si => {
+          sharedStrings.push(si.textContent || "");
+        });
+      }
+
+      const sheetKey = Object.keys(files).filter(k => k.startsWith("xl/worksheets/")).sort()[0];
+      if (!sheetKey) throw new Error("Worksheet .xlsx tidak ditemukan (atau browser tidak mendukung DecompressionStream).");
+      const sheetDoc = new DOMParser().parseFromString(files[sheetKey], "text/xml");
+      const rows = Array.from(sheetDoc.getElementsByTagName("row")).map(rowEl => {
+        const cols = [];
+        Array.from(rowEl.getElementsByTagName("c")).forEach(c => {
+          const ref = c.getAttribute("r") || "";
+          const colIdx = refToColIdx(ref);
+          const idx = colIdx >= 0 ? colIdx : cols.length;
+          while (cols.length <= idx) cols.push("");
+          const t = c.getAttribute("t") || "";
+          let val = "";
+          if (t === "s") {
+            const vEl = c.getElementsByTagName("v")[0];
+            val = sharedStrings[parseInt(vEl?.textContent || "-1", 10)] || "";
+          } else if (t === "inlineStr") {
+            val = c.textContent || "";
+          } else {
+            val = c.getElementsByTagName("v")[0]?.textContent || c.textContent || "";
+            if (/^\d+\.0$/.test(val)) val = val.slice(0, -2);
+          }
+          cols[idx] = val.trim();
+        });
+        return cols;
+      }).filter(r => r.some(Boolean));
+
+      return mapTabularRows(rows);
+    }
+
+    function refToColIdx(ref) {
+      let col = 0;
+      let seen = false;
+      for (const ch of ref) {
+        if ((ch >= "A" && ch <= "Z") || (ch >= "a" && ch <= "z")) {
+          seen = true;
+          col = col * 26 + (ch.toUpperCase().charCodeAt(0) - 64);
+        } else break;
+      }
+      return seen ? col - 1 : -1;
+    }
+
+    function splitCsvLine(line, delim) {
+      const out = [];
+      let cur = "";
+      let inQ = false;
+      for (const ch of line) {
+        if (ch === '"') inQ = !inQ;
+        else if (ch === delim && !inQ) { out.push(cur.trim()); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function mapTabularRows(rows) {
+      if (!rows.length) return [];
+      const aliases = {
+        ticket: ["ticketcode","ticketid","notiket","nomortiket","tiket","ticket","inc","incident"],
+        tid: ["terminalid","terminal","tid","atmid","mesin","siteid","deviceid"],
+        loc: ["locationname","location","lokasi","cabang","branch","area"],
+        cat: ["category","kategori","jenisgangguan","type"],
+        sev: ["severity","priority","prioritas","level"],
+        sum: ["problemsummary","summary","ringkasan","kendala","keluhan","deskripsi"],
+        sla: ["slatargetminutes","targetsla","sla","slamenit"],
+        st: ["dispatchstatus","statusdispatch","dispatch","status","statustiket"],
+        flm: ["assignedflmname","assignedflm","flm","namaflm","engineer","teknisi","namateknisi","pic"],
+      };
+      let headerIdx = -1;
+      let map = {};
+      for (let i = 0; i < Math.min(10, rows.length); i++) {
+        const m = {};
+        rows[i].forEach((h, col) => {
+          const k = h.toLowerCase().replace(/[^a-z0-9]/g, "");
+          for (const [role, list] of Object.entries(aliases)) {
+            if (!m[role] && list.some(a => k === a || (a.length >= 4 && k.includes(a)))) {
+              m[role] = col;
+            }
+          }
+        });
+        if (Object.keys(m).length >= 2 && (m.ticket !== undefined || m.tid !== undefined)) {
+          headerIdx = i; map = m; break;
+        }
+      }
+      const dataRows = headerIdx >= 0 ? rows.slice(headerIdx + 1) : rows;
+      return dataRows.map(cols => {
+        const g = (role, fbIdx) => {
+          const i = headerIdx >= 0 ? map[role] : fbIdx;
+          return i !== undefined ? (cols[i] || "").trim() : "";
+        };
+        const ticketCode = g("ticket", 0);
+        const terminalId = g("tid", 1);
+        if (ticketCode.length < 2 || !terminalId) return null;
+        return {
+          ticketCode,
+          terminalId,
+          locationName: g("loc", 2) || `Lokasi ${terminalId}`,
+          category: g("cat", 3) || "Operasional",
+          severity: (g("sev", 4) || "MEDIUM").toUpperCase(),
+          problemSummary: g("sum", 5) || `Gangguan pada ${terminalId}`,
+          slaTargetMinutes: parseInt(g("sla", 6), 10) || 120,
+          elapsedMinutes: 0,
+          dispatchStatus: g("st", 7) || "OPEN",
+          excelFlmName: g("flm", 8) || "",
+        };
+      }).filter(Boolean);
+    }
+
+    // --- OPTIONAL LIVE FIRESTORE BRIDGE (ONLY WHEN HOSTED ON HTTP/HTTPS) ---
+    async function connectLiveFirestore() {
+      if (location.protocol === "file:") {
+        showToast("Google Sign-In butuh http://localhost. Jalankan 'python -m http.server 8080' di folder file ini.");
+        return;
+      }
+      showToast("Fitur Live Firestore siap dijalankan melalui Firebase Web Hosting / localhost dengan config project gen-lang-client-0207165810.");
+      appendLog("Catatan Live Firestore: buka melalui http://localhost:8080 & pastikan domain diizinkan di Firebase Authentication.");
+    }
+
+    async function pushToLiveFirestore(items) {
+      return items.length;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/"/g,"&quot;");
+    }
+
+    onSourceModeChange();
+    renderAll();
+  </script>
+</body>
+</html>

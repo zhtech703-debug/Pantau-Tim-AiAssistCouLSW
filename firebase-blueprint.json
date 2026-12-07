@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile for an authenticated PantauTim manager or team member.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Display name of the user." },
+        "email": { "type": "string", "description": "Optional email address visible only to the owner." },
+        "activeTeamId": { "type": "string", "description": "Currently selected team document ID." },
+        "role": { "type": "string", "enum": ["MANAGER", "MEMBER"], "description": "Workspace role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "A monitored team workspace led by a manager.",
+      "type": "object",
+      "properties": {
+        "managerUid": { "type": "string", "description": "UID of the manager who owns the team." },
+        "name": { "type": "string", "description": "Team name." },
+        "department": { "type": "string", "description": "Primary department or division." },
+        "joinCode": { "type": "string", "description": "Alphanumeric code to join the team." },
+        "targetProductivity": { "type": "integer", "description": "Target team productivity score (50-100)." },
+        "memberUids": { "type": "array", "description": "Bounded list of member UIDs (max 50) including managerUid." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["managerUid", "name", "department", "joinCode", "targetProductivity", "memberUids", "createdAt", "updatedAt"]
+    },
+    "TeamInvite": {
+      "title": "TeamInvite",
+      "description": "Invite lookup keyed by joinCode for joining a team.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Target team document ID." },
+        "teamName": { "type": "string", "description": "Target team display name." },
+        "managerUid": { "type": "string", "description": "Manager UID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." }
+      },
+      "required": ["teamId", "teamName", "managerUid", "createdAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Real-time member productivity and work status record inside a team.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Parent team ID." },
+        "managerUid": { "type": "string", "description": "Manager UID for denormalized auth checks." },
+        "linkedUid": { "type": "string", "description": "Optional Firebase UID if linked to a signed-in member." },
+        "displayName": { "type": "string", "description": "Member full name." },
+        "roleTitle": { "type": "string", "description": "Job title or role." },
+        "department": { "type": "string", "description": "Division or squad." },
+        "workStatus": { "type": "string", "enum": ["ONLINE", "FOCUS", "MEETING", "BREAK", "OFFLINE"], "description": "Current live work status." },
+        "currentTaskTitle": { "type": "string", "description": "Current active task summary." },
+        "productivityScore": { "type": "integer", "description": "Real-time productivity score 0-100." },
+        "tasksCompletedToday": { "type": "integer", "description": "Tasks finished today." },
+        "tasksAssignedCount": { "type": "integer", "description": "Total active/assigned tasks." },
+        "focusMinutesToday": { "type": "integer", "description": "Focused deep-work minutes logged today." },
+        "slaOnTimeRate": { "type": "integer", "description": "On-time SLA percentage 0-100." },
+        "avatarColorIndex": { "type": "integer", "description": "Palette index 0-7." },
+        "memberUids": { "type": "array", "description": "Denormalized team member UIDs (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "teamId", "managerUid", "displayName", "roleTitle", "department",
+        "workStatus", "currentTaskTitle", "productivityScore",
+        "tasksCompletedToday", "tasksAssignedCount", "focusMinutesToday",
+        "slaOnTimeRate", "avatarColorIndex", "memberUids", "createdAt", "updatedAt"
+      ]
+    },
+    "TeamTask": {
+      "title": "TeamTask",
+      "description": "Tracked team task with priority, progress percentage, and assignee.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Parent team ID." },
+        "managerUid": { "type": "string", "description": "Manager UID." },
+        "assigneeMemberId": { "type": "string", "description": "Assigned TeamMember document ID." },
+        "assigneeName": { "type": "string", "description": "Assigned member name." },
+        "title": { "type": "string", "description": "Task title." },
+        "description": { "type": "string", "description": "Task notes." },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"], "description": "Priority level." },
+        "status": { "type": "string", "enum": ["TODO", "IN_PROGRESS", "REVIEW", "DONE"], "description": "Current workflow status." },
+        "progressPercent": { "type": "integer", "description": "Progress percentage 0-100." },
+        "estimatedMinutes": { "type": "integer", "description": "Estimated effort in minutes." },
+        "memberUids": { "type": "array", "description": "Denormalized team member UIDs (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "teamId", "managerUid", "assigneeMemberId", "assigneeName", "title",
+        "description", "priority", "status", "progressPercent",
+        "estimatedMinutes", "memberUids", "createdAt", "updatedAt"
+      ]
+    },
+    "MasterProblem": {
+      "title": "MasterProblem",
+      "description": "Synchronized problem ticket from Master Data Monitoring for FLM dispatch, closure, and SLA sanggahan recap.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Parent team ID." },
+        "managerUid": { "type": "string", "description": "Manager UID." },
+        "ticketCode": { "type": "string", "description": "Master monitoring ticket code." },
+        "terminalId": { "type": "string", "description": "Terminal, site, or asset identifier." },
+        "locationName": { "type": "string", "description": "Site location name." },
+        "category": { "type": "string", "description": "Problem category." },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"], "description": "Problem severity." },
+        "problemSummary": { "type": "string", "description": "Problem description from master monitoring." },
+        "syncSource": { "type": "string", "enum": ["API_SYNC", "FILE_IMPORT", "PASTE_FEED", "MANUAL"], "description": "Synchronization source." },
+        "dispatchStatus": { "type": "string", "enum": ["OPEN", "DISPATCHED", "ON_SITE", "CLOSED"], "description": "Dispatch workflow status." },
+        "assignedFlmId": { "type": "string", "description": "Dispatched FLM TeamMember document ID." },
+        "assignedFlmName": { "type": "string", "description": "Dispatched FLM engineer name." },
+        "assignedFlmUid": { "type": "string", "description": "Optional Firebase Auth UID of the assigned FLM engineer." },
+        "slaTargetMinutes": { "type": "integer", "description": "SLA target duration in minutes." },
+        "elapsedMinutes": { "type": "integer", "description": "Actual resolution duration in minutes." },
+        "openedAtMillis": { "type": "integer", "description": "Epoch milliseconds when ticket opened in master monitoring." },
+        "dispatchedAtMillis": { "type": "integer", "description": "Epoch milliseconds when dispatched to FLM." },
+        "closedAtMillis": { "type": "integer", "description": "Epoch milliseconds when closed." },
+        "resolutionCode": { "type": "string", "enum": ["NONE", "RESOLVED_FLM", "EXTERNAL_FORCE_MAJEURE", "ACCESS_DENIED_SITE", "POWER_OUTAGE_PLN", "TELCO_PROVIDER_DOWN", "FALSE_ALERT_MASTER", "PENDING_PART_SLM"], "description": "Closure root-cause code." },
+        "resolutionNotes": { "type": "string", "description": "Technician closure notes." },
+        "sanggahanEligible": { "type": "boolean", "description": "Whether ticket qualifies for SLA sanggahan/dispute." },
+        "sanggahanStatus": { "type": "string", "enum": ["NONE", "DRAFT", "SUBMITTED", "APPROVED", "REJECTED"], "description": "Sanggahan workflow state." },
+        "sanggahanReason": { "type": "string", "description": "Narrative justification for SLA sanggahan." },
+        "evidenceRef": { "type": "string", "description": "Reference code for supporting evidence or berita acara." },
+        "memberUids": { "type": "array", "description": "Denormalized team member UIDs (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "teamId", "managerUid", "ticketCode", "terminalId", "locationName",
+        "category", "severity", "problemSummary", "syncSource", "dispatchStatus",
+        "assignedFlmId", "assignedFlmName", "assignedFlmUid",
+        "slaTargetMinutes", "elapsedMinutes", "openedAtMillis",
+        "dispatchedAtMillis", "closedAtMillis", "resolutionCode", "resolutionNotes",
+        "sanggahanEligible", "sanggahanStatus", "sanggahanReason", "evidenceRef",
+        "memberUids", "createdAt", "updatedAt"
+      ]
+    },
+    "SyncLog": {
+      "title": "SyncLog",
+      "description": "Audit log of master data monitoring synchronization batches.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Parent team ID." },
+        "managerUid": { "type": "string", "description": "Manager UID." },
+        "actorUid": { "type": "string", "description": "Authenticated UID performing the sync." },
+        "syncSource": { "type": "string", "enum": ["API_SYNC", "FILE_IMPORT", "PASTE_FEED", "MANUAL"], "description": "Sync channel." },
+        "sourceLabel": { "type": "string", "description": "URL host, filename, or source label." },
+        "importedCount": { "type": "integer", "description": "Number of problems synced." },
+        "skippedCount": { "type": "integer", "description": "Number of skipped/invalid rows." },
+        "memberUids": { "type": "array", "description": "Denormalized team member UIDs (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." }
+      },
+      "required": ["teamId", "managerUid", "actorUid", "syncSource", "sourceLabel", "importedCount", "skippedCount", "memberUids", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable real-time team productivity and status activity event.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Parent team ID." },
+        "managerUid": { "type": "string", "description": "Manager UID." },
+        "actorUid": { "type": "string", "description": "Authenticated UID that triggered the event." },
+        "memberId": { "type": "string", "description": "Target TeamMember document ID." },
+        "memberName": { "type": "string", "description": "Target member name." },
+        "actionType": { "type": "string", "enum": ["STATUS_CHANGE", "TASK_COMPLETED", "TASK_CREATED", "TASK_PROGRESS", "CHECK_IN", "MEMBER_JOINED", "PROBLEM_SYNCED", "PROBLEM_DISPATCHED", "PROBLEM_CLOSED", "SANGGAHAN_UPDATED"], "description": "Type of event." },
+        "summary": { "type": "string", "description": "Human-readable Indonesian activity summary." },
+        "impactPoints": { "type": "integer", "description": "Productivity points gained (0-100)." },
+        "memberUids": { "type": "array", "description": "Denormalized team member UIDs (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." }
+      },
+      "required": ["teamId", "managerUid", "actorUid", "memberId", "memberName", "actionType", "summary", "impactPoints", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile isolated strictly to the owning user."
+    },
+    "/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/Team" },
+      "description": "Team workspaces accessible to their manager and joined members."
+    },
+    "/teamInvites/{joinCode}": {
+      "schema": { "$ref": "#/entities/TeamInvite" },
+      "description": "Direct get-only lookup mapping an invite code to a team."
+    },
+    "/teams/{teamId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Real-time team member status and productivity metrics."
+    },
+    "/teams/{teamId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TeamTask" },
+      "description": "Real-time team tasks and progress updates."
+    },
+    "/teams/{teamId}/problems/{problemId}": {
+      "schema": { "$ref": "#/entities/MasterProblem" },
+      "description": "Synced master monitoring problems dispatched to FLM engineers and tracked for sanggahan."
+    },
+    "/teams/{teamId}/syncLogs/{syncId}": {
+      "schema": { "$ref": "#/entities/SyncLog" },
+      "description": "Master data synchronization batch audit logs."
+    },
+    "/teams/{teamId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Real-time productivity activity stream for managers."
+    }
+  }
+}

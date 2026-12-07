@@ -1,0 +1,508 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidJoinCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 12 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isValidMemberUids(list) {
+      return list is list && list.size() >= 1 && list.size() <= 50 && (list[0] is string);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.role in ['MANAGER', 'MEMBER'] &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('activeTeamId' in data) || (data.activeTeamId is string && data.activeTeamId.size() <= 128));
+    }
+
+    function isValidTeam(data) {
+      return data.managerUid is string && data.managerUid.size() >= 1 && data.managerUid.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 40 &&
+             isValidJoinCode(data.joinCode) &&
+             data.targetProductivity is int && data.targetProductivity >= 50 && data.targetProductivity <= 100 &&
+             isValidMemberUids(data.memberUids) &&
+             data.managerUid in data.memberUids;
+    }
+
+    function isValidTeamInvite(data) {
+      return data.teamId is string && isValidId(data.teamId) &&
+             data.teamName is string && data.teamName.size() >= 2 && data.teamName.size() <= 60 &&
+             data.managerUid is string && data.managerUid.size() >= 1 && data.managerUid.size() <= 128;
+    }
+
+    function isValidTeamMember(data) {
+      return data.teamId is string && isValidId(data.teamId) &&
+             data.managerUid is string && data.managerUid.size() >= 1 && data.managerUid.size() <= 128 &&
+             (!('linkedUid' in data) || (data.linkedUid is string && data.linkedUid.size() <= 128)) &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 60 &&
+             data.department is string && data.department.size() >= 2 && data.department.size() <= 40 &&
+             data.workStatus in ['ONLINE', 'FOCUS', 'MEETING', 'BREAK', 'OFFLINE'] &&
+             data.currentTaskTitle is string && data.currentTaskTitle.size() <= 120 &&
+             data.productivityScore is int && data.productivityScore >= 0 && data.productivityScore <= 100 &&
+             data.tasksCompletedToday is int && data.tasksCompletedToday >= 0 && data.tasksCompletedToday <= 200 &&
+             data.tasksAssignedCount is int && data.tasksAssignedCount >= 0 && data.tasksAssignedCount <= 200 &&
+             data.focusMinutesToday is int && data.focusMinutesToday >= 0 && data.focusMinutesToday <= 1440 &&
+             data.slaOnTimeRate is int && data.slaOnTimeRate >= 0 && data.slaOnTimeRate <= 100 &&
+             data.avatarColorIndex is int && data.avatarColorIndex >= 0 && data.avatarColorIndex <= 7 &&
+             isValidMemberUids(data.memberUids) &&
+             data.managerUid in data.memberUids;
+    }
+
+    function isValidTeamTask(data) {
+      return data.teamId is string && isValidId(data.teamId) &&
+             data.managerUid is string && data.managerUid.size() >= 1 && data.managerUid.size() <= 128 &&
+             data.assigneeMemberId is string && isValidId(data.assigneeMemberId) &&
+             data.assigneeName is string && data.assigneeName.size() >= 1 && data.assigneeName.size() <= 60 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.status in ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE'] &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 960 &&
+             isValidMemberUids(data.memberUids) &&
+             data.managerUid in data.memberUids;
+    }
+
+    function isValidMasterProblem(data) {
+      return data.teamId is string && isValidId(data.teamId) &&
+             data.managerUid is string && data.managerUid.size() >= 1 && data.managerUid.size() <= 128 &&
+             data.ticketCode is string && data.ticketCode.size() >= 2 && data.ticketCode.size() <= 60 &&
+             data.terminalId is string && data.terminalId.size() >= 1 && data.terminalId.size() <= 60 &&
+             data.locationName is string && data.locationName.size() >= 2 && data.locationName.size() <= 120 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 50 &&
+             data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] &&
+             data.problemSummary is string && data.problemSummary.size() >= 2 && data.problemSummary.size() <= 300 &&
+             data.syncSource in ['API_SYNC', 'FILE_IMPORT', 'PASTE_FEED', 'MANUAL'] &&
+             data.dispatchStatus in ['OPEN', 'DISPATCHED', 'ON_SITE', 'CLOSED'] &&
+             data.assignedFlmId is string && data.assignedFlmId.size() <= 128 &&
+             data.assignedFlmName is string && data.assignedFlmName.size() <= 60 &&
+             data.assignedFlmUid is string && data.assignedFlmUid.size() <= 128 &&
+             data.slaTargetMinutes is int && data.slaTargetMinutes >= 15 && data.slaTargetMinutes <= 2880 &&
+             data.elapsedMinutes is int && data.elapsedMinutes >= 0 && data.elapsedMinutes <= 100000 &&
+             data.openedAtMillis is int && data.openedAtMillis >= 0 &&
+             data.dispatchedAtMillis is int && data.dispatchedAtMillis >= 0 &&
+             data.closedAtMillis is int && data.closedAtMillis >= 0 &&
+             data.resolutionCode in [
+               'NONE', 'RESOLVED_FLM', 'EXTERNAL_FORCE_MAJEURE', 'ACCESS_DENIED_SITE',
+               'POWER_OUTAGE_PLN', 'TELCO_PROVIDER_DOWN', 'FALSE_ALERT_MASTER', 'PENDING_PART_SLM'
+             ] &&
+             data.resolutionNotes is string && data.resolutionNotes.size() <= 400 &&
+             data.sanggahanEligible is bool &&
+             data.sanggahanStatus in ['NONE', 'DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'] &&
+             data.sanggahanReason is string && data.sanggahanReason.size() <= 400 &&
+             data.evidenceRef is string && data.evidenceRef.size() <= 200 &&
+             isValidMemberUids(data.memberUids) &&
+             data.managerUid in data.memberUids;
+    }
+
+    function isValidSyncLog(data) {
+      return data.teamId is string && isValidId(data.teamId) &&
+             data.managerUid is string && data.managerUid.size() >= 1 && data.managerUid.size() <= 128 &&
+             data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             data.syncSource in ['API_SYNC', 'FILE_IMPORT', 'PASTE_FEED', 'MANUAL'] &&
+             data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 120 &&
+             data.importedCount is int && data.importedCount >= 0 && data.importedCount <= 500 &&
+             data.skippedCount is int && data.skippedCount >= 0 && data.skippedCount <= 500 &&
+             isValidMemberUids(data.memberUids) &&
+             data.managerUid in data.memberUids;
+    }
+
+    function isValidActivityLog(data) {
+      return data.teamId is string && isValidId(data.teamId) &&
+             data.managerUid is string && data.managerUid.size() >= 1 && data.managerUid.size() <= 128 &&
+             data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             data.memberId is string && isValidId(data.memberId) &&
+             data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 60 &&
+             data.actionType in [
+               'STATUS_CHANGE', 'TASK_COMPLETED', 'TASK_CREATED', 'TASK_PROGRESS',
+               'CHECK_IN', 'MEMBER_JOINED', 'PROBLEM_SYNCED', 'PROBLEM_DISPATCHED',
+               'PROBLEM_CLOSED', 'SANGGAHAN_UPDATED'
+             ] &&
+             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 200 &&
+             data.impactPoints is int && data.impactPoints >= 0 && data.impactPoints <= 100 &&
+             isValidMemberUids(data.memberUids) &&
+             data.managerUid in data.memberUids;
+    }
+
+    // --- 1. PRIVATE USER PROFILE (Strict Owner Isolation + PII Protection) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'activeTeamId', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'activeTeamId', 'role', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // --- 2. TEAM INVITES (Get-by-code only; no listing) ---
+    match /teamInvites/{joinCode} {
+      allow get: if isSignedIn() && isValidJoinCode(joinCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidJoinCode(joinCode) &&
+                       incoming().managerUid == request.auth.uid &&
+                       incoming().keys().hasAll(['teamId', 'teamName', 'managerUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['teamId', 'teamName', 'managerUid', 'createdAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTeamInvite(incoming()) &&
+                       (
+                         exists(/databases/$(database)/documents/teams/$(incoming().teamId)) ||
+                         existsAfter(/databases/$(database)/documents/teams/$(incoming().teamId))
+                       );
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidJoinCode(joinCode) && existing().managerUid == request.auth.uid;
+    }
+
+    // --- 3. TEAMS ---
+    match /teams/{teamId} {
+      allow get: if isSignedIn() && isValidId(teamId) && (request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(teamId) &&
+                       incoming().managerUid == request.auth.uid &&
+                       incoming().keys().hasAll(['managerUid', 'name', 'department', 'joinCode', 'targetProductivity', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['managerUid', 'name', 'department', 'joinCode', 'targetProductivity', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidTeam(incoming()) &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(teamId) &&
+                       isValidTeam(incoming()) &&
+                       incoming().managerUid == existing().managerUid &&
+                       incoming().joinCode == existing().joinCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         (
+                           existing().managerUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'department', 'targetProductivity', 'updatedAt'])
+                         ) ||
+                         (
+                           !(request.auth.uid in existing().memberUids) &&
+                           incoming().memberUids.hasAll(existing().memberUids) &&
+                           incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                           (request.auth.uid in incoming().memberUids) &&
+                           exists(/databases/$(database)/documents/teamInvites/$(existing().joinCode)) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(teamId) && existing().managerUid == request.auth.uid;
+
+      // --- 3a. TEAM MEMBERS ---
+      match /members/{memberId} {
+        allow get: if isSignedIn() && isValidId(teamId) && isValidId(memberId) &&
+                      (existing().managerUid == request.auth.uid || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() &&
+                       (resource.data.managerUid == request.auth.uid || request.auth.uid in resource.data.memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(memberId) &&
+                         incoming().teamId == teamId &&
+                         incoming().keys().hasAll([
+                           'teamId', 'managerUid', 'displayName', 'roleTitle', 'department',
+                           'workStatus', 'currentTaskTitle', 'productivityScore',
+                           'tasksCompletedToday', 'tasksAssignedCount', 'focusMinutesToday',
+                           'slaOnTimeRate', 'avatarColorIndex', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'teamId', 'managerUid', 'linkedUid', 'displayName', 'roleTitle', 'department',
+                           'workStatus', 'currentTaskTitle', 'productivityScore',
+                           'tasksCompletedToday', 'tasksAssignedCount', 'focusMinutesToday',
+                           'slaOnTimeRate', 'avatarColorIndex', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTeamMember(incoming()) &&
+                         exists(/databases/$(database)/documents/teams/$(teamId)) &&
+                         get(/databases/$(database)/documents/teams/$(teamId)).data.managerUid == incoming().managerUid &&
+                         (request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.memberUids) &&
+                         (
+                           incoming().managerUid == request.auth.uid ||
+                           (memberId == request.auth.uid && incoming().linkedUid == request.auth.uid)
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(memberId) &&
+                         isValidTeamMember(incoming()) &&
+                         incoming().teamId == existing().teamId &&
+                         incoming().managerUid == existing().managerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (
+                           (
+                             existing().managerUid == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'displayName', 'roleTitle', 'department', 'workStatus',
+                               'currentTaskTitle', 'productivityScore', 'tasksCompletedToday',
+                               'tasksAssignedCount', 'focusMinutesToday', 'slaOnTimeRate',
+                               'avatarColorIndex', 'memberUids', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             ('linkedUid' in existing()) &&
+                             existing().linkedUid == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'workStatus', 'currentTaskTitle', 'productivityScore',
+                               'tasksCompletedToday', 'focusMinutesToday', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(teamId) && isValidId(memberId) &&
+                         existing().managerUid == request.auth.uid;
+      }
+
+      // --- 3b. TEAM TASKS ---
+      match /tasks/{taskId} {
+        allow get: if isSignedIn() && isValidId(teamId) && isValidId(taskId) &&
+                      (existing().managerUid == request.auth.uid || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() &&
+                       (resource.data.managerUid == request.auth.uid || request.auth.uid in resource.data.memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(taskId) &&
+                         incoming().teamId == teamId &&
+                         incoming().keys().hasAll([
+                           'teamId', 'managerUid', 'assigneeMemberId', 'assigneeName', 'title',
+                           'description', 'priority', 'status', 'progressPercent',
+                           'estimatedMinutes', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'teamId', 'managerUid', 'assigneeMemberId', 'assigneeName', 'title',
+                           'description', 'priority', 'status', 'progressPercent',
+                           'estimatedMinutes', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTeamTask(incoming()) &&
+                         exists(/databases/$(database)/documents/teams/$(teamId)) &&
+                         get(/databases/$(database)/documents/teams/$(teamId)).data.managerUid == incoming().managerUid &&
+                         (request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.memberUids);
+
+        allow update: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(taskId) &&
+                         isValidTeamTask(incoming()) &&
+                         incoming().teamId == existing().teamId &&
+                         incoming().managerUid == existing().managerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (existing().status != 'DONE' || existing().managerUid == request.auth.uid) &&
+                         (
+                           (
+                             existing().managerUid == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'assigneeMemberId', 'assigneeName', 'title', 'description',
+                               'priority', 'status', 'progressPercent', 'estimatedMinutes',
+                               'memberUids', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             (request.auth.uid in existing().memberUids) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'progressPercent', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(teamId) && isValidId(taskId) &&
+                         existing().managerUid == request.auth.uid;
+      }
+
+      // --- 3c. MASTER PROBLEMS (FLM Dispatch, Closure & Sanggahan Recap) ---
+      match /problems/{problemId} {
+        allow get: if isSignedIn() && isValidId(teamId) && isValidId(problemId) &&
+                      (existing().managerUid == request.auth.uid || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() &&
+                       (resource.data.managerUid == request.auth.uid || request.auth.uid in resource.data.memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(problemId) &&
+                         incoming().teamId == teamId &&
+                         incoming().managerUid == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'teamId', 'managerUid', 'ticketCode', 'terminalId', 'locationName',
+                           'category', 'severity', 'problemSummary', 'syncSource', 'dispatchStatus',
+                           'assignedFlmId', 'assignedFlmName', 'assignedFlmUid',
+                           'slaTargetMinutes', 'elapsedMinutes', 'openedAtMillis',
+                           'dispatchedAtMillis', 'closedAtMillis', 'resolutionCode', 'resolutionNotes',
+                           'sanggahanEligible', 'sanggahanStatus', 'sanggahanReason', 'evidenceRef',
+                           'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'teamId', 'managerUid', 'ticketCode', 'terminalId', 'locationName',
+                           'category', 'severity', 'problemSummary', 'syncSource', 'dispatchStatus',
+                           'assignedFlmId', 'assignedFlmName', 'assignedFlmUid',
+                           'slaTargetMinutes', 'elapsedMinutes', 'openedAtMillis',
+                           'dispatchedAtMillis', 'closedAtMillis', 'resolutionCode', 'resolutionNotes',
+                           'sanggahanEligible', 'sanggahanStatus', 'sanggahanReason', 'evidenceRef',
+                           'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidMasterProblem(incoming()) &&
+                         exists(/databases/$(database)/documents/teams/$(teamId)) &&
+                         get(/databases/$(database)/documents/teams/$(teamId)).data.managerUid == incoming().managerUid;
+
+        allow update: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(problemId) &&
+                         isValidMasterProblem(incoming()) &&
+                         incoming().teamId == existing().teamId &&
+                         incoming().managerUid == existing().managerUid &&
+                         incoming().ticketCode == existing().ticketCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         // Terminal state locking: CLOSED problems locked for non-managers
+                         (existing().dispatchStatus != 'CLOSED' || existing().managerUid == request.auth.uid) &&
+                         (
+                           // Tier 1: Manager can dispatch, close, adjust sanggahan status/reason, or sync memberUids
+                           (
+                             existing().managerUid == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'terminalId', 'locationName', 'category', 'severity', 'problemSummary',
+                               'dispatchStatus', 'assignedFlmId', 'assignedFlmName', 'assignedFlmUid',
+                               'slaTargetMinutes', 'elapsedMinutes', 'dispatchedAtMillis', 'closedAtMillis',
+                               'resolutionCode', 'resolutionNotes', 'sanggahanEligible', 'sanggahanStatus',
+                               'sanggahanReason', 'evidenceRef', 'memberUids', 'updatedAt'
+                             ])
+                           ) ||
+                           // Tier 2: Assigned FLM engineer can check-in ON_SITE and close the problem with resolution/sanggahan evidence
+                           (
+                             existing().assignedFlmUid == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'dispatchStatus', 'elapsedMinutes', 'closedAtMillis',
+                               'resolutionCode', 'resolutionNotes', 'sanggahanEligible',
+                               'sanggahanStatus', 'sanggahanReason', 'evidenceRef', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(teamId) && isValidId(problemId) &&
+                         existing().managerUid == request.auth.uid;
+      }
+
+      // --- 3d. MASTER SYNC LOGS (Append-only) ---
+      match /syncLogs/{syncId} {
+        allow get: if isSignedIn() && isValidId(teamId) && isValidId(syncId) &&
+                      (existing().managerUid == request.auth.uid || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() &&
+                       (resource.data.managerUid == request.auth.uid || request.auth.uid in resource.data.memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(syncId) &&
+                         incoming().teamId == teamId &&
+                         incoming().managerUid == request.auth.uid &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'teamId', 'managerUid', 'actorUid', 'syncSource', 'sourceLabel',
+                           'importedCount', 'skippedCount', 'memberUids', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'teamId', 'managerUid', 'actorUid', 'syncSource', 'sourceLabel',
+                           'importedCount', 'skippedCount', 'memberUids', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidSyncLog(incoming()) &&
+                         exists(/databases/$(database)/documents/teams/$(teamId)) &&
+                         get(/databases/$(database)/documents/teams/$(teamId)).data.managerUid == incoming().managerUid;
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(teamId) && isValidId(syncId) &&
+                         existing().managerUid == request.auth.uid;
+      }
+
+      // --- 3e. REAL-TIME ACTIVITY LOGS ---
+      match /activityLogs/{logId} {
+        allow get: if isSignedIn() && isValidId(teamId) && isValidId(logId) &&
+                      (existing().managerUid == request.auth.uid || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() &&
+                       (resource.data.managerUid == request.auth.uid || request.auth.uid in resource.data.memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(teamId) &&
+                         isValidId(logId) &&
+                         incoming().teamId == teamId &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'teamId', 'managerUid', 'actorUid', 'memberId', 'memberName',
+                           'actionType', 'summary', 'impactPoints', 'memberUids', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'teamId', 'managerUid', 'actorUid', 'memberId', 'memberName',
+                           'actionType', 'summary', 'impactPoints', 'memberUids', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidActivityLog(incoming()) &&
+                         exists(/databases/$(database)/documents/teams/$(teamId)) &&
+                         get(/databases/$(database)/documents/teams/$(teamId)).data.managerUid == incoming().managerUid &&
+                         (request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.memberUids);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(teamId) && isValidId(logId) &&
+                         existing().managerUid == request.auth.uid;
+      }
+    }
+  }
+}

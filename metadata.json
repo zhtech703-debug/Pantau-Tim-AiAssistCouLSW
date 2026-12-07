@@ -1,0 +1,6 @@
+{
+  "name": "AiAssistMonCouLsw",
+  "description": "AiAssistMonCouLsw (SSI) — Aplikasi monitoring tim real-time, dispatch FLM, dan rekap sanggahan untuk akselerasi pelayanan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
